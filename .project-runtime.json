@@ -1,0 +1,52 @@
+{
+  "project_shape": "library",
+  "language": "Python",
+  "runtime": "Python 3.11.2",
+  "source_extensions": [
+    ".py"
+  ],
+  "build_command": "python3 -m compileall -q noisecompass examples",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "corruption",
+      "command": "python3 -m examples.workflows corruption"
+    },
+    {
+      "workflow_id": "forward",
+      "command": "python3 -m examples.workflows forward"
+    },
+    {
+      "workflow_id": "inverse",
+      "command": "python3 -m examples.workflows inverse"
+    },
+    {
+      "workflow_id": "density",
+      "command": "python3 -m examples.workflows density"
+    },
+    {
+      "workflow_id": "finite",
+      "command": "python3 -m examples.workflows finite"
+    },
+    {
+      "workflow_id": "mixture",
+      "command": "python3 -m examples.workflows mixture"
+    },
+    {
+      "workflow_id": "tolerance",
+      "command": "python3 -m examples.workflows tolerance"
+    },
+    {
+      "workflow_id": "budget",
+      "command": "python3 -m examples.workflows budget"
+    },
+    {
+      "workflow_id": "ensemble",
+      "command": "python3 -m examples.workflows ensemble"
+    },
+    {
+      "workflow_id": "equilibrium",
+      "command": "python3 -m examples.workflows equilibrium"
+    }
+  ]
+}

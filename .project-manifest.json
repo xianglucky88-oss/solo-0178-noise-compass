@@ -1,0 +1,351 @@
+{
+  "name": "solo-0178-noise-compass",
+  "project_shape": "library",
+  "modules": [
+    {
+      "id": "vector",
+      "responsibility": "vector、weighted",
+      "path": "noisecompass/vector.py"
+    },
+    {
+      "id": "schedule",
+      "responsibility": "Schedule",
+      "path": "noisecompass/schedule.py"
+    },
+    {
+      "id": "rate",
+      "responsibility": "rate",
+      "path": "noisecompass/rate.py"
+    },
+    {
+      "id": "integral",
+      "responsibility": "integral",
+      "path": "noisecompass/integral.py"
+    },
+    {
+      "id": "coefficients",
+      "responsibility": "coefficients",
+      "path": "noisecompass/coefficients.py"
+    },
+    {
+      "id": "rng",
+      "responsibility": "draw_noise",
+      "path": "noisecompass/rng.py"
+    },
+    {
+      "id": "corrupt",
+      "responsibility": "corrupt",
+      "path": "noisecompass/corrupt.py"
+    },
+    {
+      "id": "gaussian",
+      "responsibility": "Gaussian",
+      "path": "noisecompass/gaussian.py"
+    },
+    {
+      "id": "gaussian_marginal",
+      "responsibility": "marginal",
+      "path": "noisecompass/gaussian_marginal.py"
+    },
+    {
+      "id": "logweights",
+      "responsibility": "normalize",
+      "path": "noisecompass/logweights.py"
+    },
+    {
+      "id": "mixture",
+      "responsibility": "Mixture",
+      "path": "noisecompass/mixture.py"
+    },
+    {
+      "id": "mixture_score",
+      "responsibility": "mixture_statistics",
+      "path": "noisecompass/mixture_score.py"
+    },
+    {
+      "id": "score_model",
+      "responsibility": "gaussian_score、gaussian_differential、mixture_differential",
+      "path": "noisecompass/score_model.py"
+    },
+    {
+      "id": "divergence",
+      "responsibility": "finite_difference",
+      "path": "noisecompass/divergence.py"
+    },
+    {
+      "id": "field",
+      "responsibility": "probability_field、extended_field",
+      "path": "noisecompass/field.py"
+    },
+    {
+      "id": "state",
+      "responsibility": "SolverOptions、Step、Trajectory",
+      "path": "noisecompass/state.py"
+    },
+    {
+      "id": "rk23",
+      "responsibility": "propose",
+      "path": "noisecompass/rk23.py"
+    },
+    {
+      "id": "tolerance",
+      "responsibility": "normalized_error",
+      "path": "noisecompass/tolerance.py"
+    },
+    {
+      "id": "control",
+      "responsibility": "next_step",
+      "path": "noisecompass/control.py"
+    },
+    {
+      "id": "breakpoints",
+      "responsibility": "checkpoints",
+      "path": "noisecompass/breakpoints.py"
+    },
+    {
+      "id": "integration",
+      "responsibility": "integrate",
+      "path": "noisecompass/integration.py"
+    },
+    {
+      "id": "sampling",
+      "responsibility": "transport",
+      "path": "noisecompass/sampling.py"
+    },
+    {
+      "id": "density",
+      "responsibility": "Density、likelihood",
+      "path": "noisecompass/density.py"
+    },
+    {
+      "id": "analytic",
+      "responsibility": "analytic_transport",
+      "path": "noisecompass/analytic.py"
+    },
+    {
+      "id": "discrepancy",
+      "responsibility": "max_error",
+      "path": "noisecompass/discrepancy.py"
+    },
+    {
+      "id": "roundtrip",
+      "responsibility": "roundtrip",
+      "path": "noisecompass/roundtrip.py"
+    },
+    {
+      "id": "convergence",
+      "responsibility": "convergence",
+      "path": "noisecompass/convergence.py"
+    },
+    {
+      "id": "ensemble",
+      "responsibility": "ensemble",
+      "path": "noisecompass/ensemble.py"
+    },
+    {
+      "id": "moments",
+      "responsibility": "ensemble_moments",
+      "path": "noisecompass/moments.py"
+    },
+    {
+      "id": "trace_audit",
+      "responsibility": "audit_trace",
+      "path": "noisecompass/trace_audit.py"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "corruption",
+      "name": "方差保持前向扰动",
+      "entry": "examples.workflows.demo_corruption",
+      "module_ids": [
+        "corrupt",
+        "coefficients",
+        "integral",
+        "rate"
+      ],
+      "steps": [
+        "运行确定性场景并核对方差保持前向扰动",
+        "验证非法或受限输入。越界时间被拒绝"
+      ],
+      "success": "零端点恒等且可复算前向幅度",
+      "failure": "越界时间被拒绝",
+      "verification": "python3 -m examples.workflows corruption"
+    },
+    {
+      "id": "forward",
+      "name": "高斯概率流正向解析验算",
+      "entry": "examples.workflows.demo_forward",
+      "module_ids": [
+        "analytic",
+        "gaussian_marginal",
+        "sampling",
+        "integration"
+      ],
+      "steps": [
+        "运行确定性场景并核对高斯概率流正向解析验算",
+        "验证非法或受限输入。状态维度错误被拒绝"
+      ],
+      "success": "正向状态匹配解析分位映射",
+      "failure": "状态维度错误被拒绝",
+      "verification": "python3 -m examples.workflows forward"
+    },
+    {
+      "id": "inverse",
+      "name": "分段日程的双向积分",
+      "entry": "examples.workflows.demo_inverse",
+      "module_ids": [
+        "roundtrip",
+        "sampling",
+        "breakpoints",
+        "rk23"
+      ],
+      "steps": [
+        "运行确定性场景并核对分段日程的双向积分",
+        "验证非法或受限输入。非单调日程被拒绝"
+      ],
+      "success": "双向积分经过所有节点且闭合",
+      "failure": "非单调日程被拒绝",
+      "verification": "python3 -m examples.workflows inverse"
+    },
+    {
+      "id": "density",
+      "name": "散度传播与似然核对",
+      "entry": "examples.workflows.demo_density",
+      "module_ids": [
+        "density",
+        "field",
+        "score_model",
+        "gaussian_marginal"
+      ],
+      "steps": [
+        "运行确定性场景并核对散度传播与似然核对",
+        "验证非法或受限输入。预算不足时没有最终密度"
+      ],
+      "success": "前向累积给出初始解析密度且符号正确",
+      "failure": "预算不足时没有最终密度",
+      "verification": "python3 -m examples.workflows density"
+    },
+    {
+      "id": "finite",
+      "name": "有限差分散度接入密度积分",
+      "entry": "examples.workflows.demo_finite",
+      "module_ids": [
+        "divergence",
+        "density",
+        "field",
+        "integration"
+      ],
+      "steps": [
+        "运行确定性场景并核对有限差分散度接入密度积分",
+        "验证非法或受限输入。差分步过小被拒绝"
+      ],
+      "success": "用黑盒分数近似解析散度与似然",
+      "failure": "差分步过小被拒绝",
+      "verification": "python3 -m examples.workflows finite"
+    },
+    {
+      "id": "mixture",
+      "name": "时变混合分量的精确分数",
+      "entry": "examples.workflows.demo_mixture",
+      "module_ids": [
+        "mixture",
+        "mixture_score",
+        "density",
+        "logweights"
+      ],
+      "steps": [
+        "运行确定性场景并核对时变混合分量的精确分数",
+        "验证非法或受限输入。非正分量权重被拒绝"
+      ],
+      "success": "沿分数场恢复二峰混合初始密度",
+      "failure": "非正分量权重被拒绝",
+      "verification": "python3 -m examples.workflows mixture"
+    },
+    {
+      "id": "tolerance",
+      "name": "数值容差的收敛对照",
+      "entry": "examples.workflows.demo_tolerance",
+      "module_ids": [
+        "convergence",
+        "control",
+        "tolerance",
+        "analytic"
+      ],
+      "steps": [
+        "运行确定性场景并核对数值容差的收敛对照",
+        "验证非法或受限输入。非法步长组合被拒绝"
+      ],
+      "success": "严格容差缩小解析误差并记录计算量",
+      "failure": "非法步长组合被拒绝",
+      "verification": "python3 -m examples.workflows tolerance"
+    },
+    {
+      "id": "budget",
+      "name": "拒步及评估预算",
+      "entry": "examples.workflows.demo_budget",
+      "module_ids": [
+        "integration",
+        "rk23",
+        "control",
+        "state",
+        "tolerance",
+        "trace_audit"
+      ],
+      "steps": [
+        "运行确定性场景并核对拒步及评估预算",
+        "验证非法或受限输入。不足四次评估时无部分步提交"
+      ],
+      "success": "拒步后保持上一个已接受状态",
+      "failure": "不足四次评估时无部分步提交",
+      "verification": "python3 -m examples.workflows budget"
+    },
+    {
+      "id": "ensemble",
+      "name": "逆向样本组与失败计数",
+      "entry": "examples.workflows.demo_ensemble",
+      "module_ids": [
+        "ensemble",
+        "rng",
+        "sampling",
+        "moments",
+        "analytic"
+      ],
+      "steps": [
+        "运行确定性场景并核对逆向样本组与失败计数",
+        "验证非法或受限输入。部分返回不伪装为完整样本"
+      ],
+      "success": "每条样本服从解析耦合且组统计计入完整样本",
+      "failure": "部分返回不伪装为完整样本",
+      "verification": "python3 -m examples.workflows ensemble"
+    },
+    {
+      "id": "equilibrium",
+      "name": "标准正态的静态概率流",
+      "entry": "examples.workflows.demo_equilibrium",
+      "module_ids": [
+        "gaussian",
+        "gaussian_marginal",
+        "score_model",
+        "field",
+        "density"
+      ],
+      "steps": [
+        "运行确定性场景并核对标准正态的静态概率流",
+        "验证非法或受限输入。非有限 score 被拒绝"
+      ],
+      "success": "状态和密度沿时间保持常数",
+      "failure": "非有限 score 被拒绝",
+      "verification": "python3 -m examples.workflows equilibrium"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "正逆的时间方向",
+      "分段日程端点",
+      "拒步",
+      "散度与密度符号",
+      "解析常态参考"
+    ]
+  }
+}

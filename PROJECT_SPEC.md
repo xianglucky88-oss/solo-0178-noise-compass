@@ -1,0 +1,48 @@
+# 扩散概率流采样
+
+将冻结 score 回调与方差保持扩散日程组合，从高噪声端积分生成样本，提供数值预算、轨迹和密度核对。
+
+## 行为契约
+
+以模型定义的时间区间为准，方向由起止时间决定。积分拒步后保留已接受状态。似然的散度累积遵循积分方向，评估预算耗尽时结果保留未完成状态。
+
+## 计算流程
+
+分段扩散日程、自适应 Runge–Kutta、解析高斯与混合分数场和密度传播。
+
+`examples/workflows.py` 提供完整输入、公开入口调用和预期结果。每项演示覆盖正常和失败或预算边界。
+
+## 源码职责
+
+| 模块 | 定义 |
+| --- | --- |
+| `noisecompass/vector.py` | `vector`、`weighted` |
+| `noisecompass/schedule.py` | `Schedule` |
+| `noisecompass/rate.py` | `rate` |
+| `noisecompass/integral.py` | `integral` |
+| `noisecompass/coefficients.py` | `coefficients` |
+| `noisecompass/rng.py` | `draw_noise` |
+| `noisecompass/corrupt.py` | `corrupt` |
+| `noisecompass/gaussian.py` | `Gaussian` |
+| `noisecompass/gaussian_marginal.py` | `marginal` |
+| `noisecompass/logweights.py` | `normalize` |
+| `noisecompass/mixture.py` | `Mixture` |
+| `noisecompass/mixture_score.py` | `mixture_statistics` |
+| `noisecompass/score_model.py` | `gaussian_score`、`gaussian_differential`、`mixture_differential` |
+| `noisecompass/divergence.py` | `finite_difference` |
+| `noisecompass/field.py` | `probability_field`、`extended_field` |
+| `noisecompass/state.py` | `SolverOptions`、`Step`、`Trajectory` |
+| `noisecompass/rk23.py` | `propose` |
+| `noisecompass/tolerance.py` | `normalized_error` |
+| `noisecompass/control.py` | `next_step` |
+| `noisecompass/breakpoints.py` | `checkpoints` |
+| `noisecompass/integration.py` | `integrate` |
+| `noisecompass/sampling.py` | `transport` |
+| `noisecompass/density.py` | `Density`、`likelihood` |
+| `noisecompass/analytic.py` | `analytic_transport` |
+| `noisecompass/discrepancy.py` | `max_error` |
+| `noisecompass/roundtrip.py` | `roundtrip` |
+| `noisecompass/convergence.py` | `convergence` |
+| `noisecompass/ensemble.py` | `ensemble` |
+| `noisecompass/moments.py` | `ensemble_moments` |
+| `noisecompass/trace_audit.py` | `audit_trace` |
