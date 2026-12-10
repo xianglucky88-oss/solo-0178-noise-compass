@@ -1,3 +1,4 @@
+# Python bytecode, virtual environments, and packaging
 __pycache__/
 *.py[cod]
 .venv/
@@ -5,10 +6,45 @@ venv/
 build/
 dist/
 *.egg-info/
-.coverage
-.pytest_cache/
-.mypy_cache/
+.eggs/
+
+# Native builds and compiler outputs
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+.ninja_deps
+.ninja_log
+*.o
+*.obj
+*.lo
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+*.dSYM/
+
+# Local environment and machine-specific files
 .env
 .env.*
+.envrc
+.direnv/
 !.env.example
+!.env.sample
+!.env.template
+!.env.*.example
+!.envrc.example
 .DS_Store
+
+# Test, coverage, and analysis outputs
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
