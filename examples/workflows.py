@@ -125,7 +125,27 @@ def demo_equilibrium():
     return {'state': flow.state, 'logpdf': report.value}
 
 
+def demo_shared_flow():
+    from noisecompass import FlowBatch, Gaussian, Schedule, SolverOptions, gaussian_score, transport
+
+    schedule = Schedule((0, .4, 1), (1, 2, 1))
+    score = gaussian_score(Gaussian((1.2,), (.5,)), schedule)
+    options = SolverOptions(atol=1e-10, rtol=1e-9)
+    batch = FlowBatch(schedule)
+    batch.add_transport('forward', score, (0,), 0, 1, options)
+    batch.add_transport('reverse', score, (1,), 1, 0, options)
+    batch.add_transport('limited', score, (1,), 1, 0, SolverOptions(evaluations=3))
+    first = batch.advance(5)
+    assert first.evaluations == 4 and first.paused == ('reverse', 'forward') and first.exhausted == ('limited',)
+    assert batch.result('forward').status == 'paused' and batch.result('reverse').evaluations == 0
+    finished = batch.advance(10_000)
+    assert not finished.paused and finished.complete == ('forward', 'reverse')
+    assert batch.result('forward') == transport(schedule, score, (0,), 0, 1, options)
+    assert batch.result('reverse') == transport(schedule, score, (1,), 1, 0, options)
+
+
 DEMOS = {
+    'shared_flow': demo_shared_flow,
     'corruption': demo_corruption,
     'forward': demo_forward,
     'inverse': demo_inverse,

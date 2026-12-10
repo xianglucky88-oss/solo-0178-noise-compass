@@ -46,3 +46,11 @@
 | `noisecompass/ensemble.py` | `ensemble` |
 | `noisecompass/moments.py` | `ensemble_moments` |
 | `noisecompass/trace_audit.py` | `audit_trace` |
+| `noisecompass/adaptive_path.py` | 可暂停的自适应控制和步进状态 |
+| `noisecompass/batch_flow.py` | 混合任务队列及共享评估预算 |
+
+### 共享评估预算的扩散积分
+
+`FlowBatch` 让传输和密度任务轮转共享向量场求值预算，支持逐轮恢复，单条路径的回调错误独立计费。
+
+可运行工作流 `python3 -m examples.workflows shared_flow`。预算不足则暂停，恢复时保留上次接受与拒绝的控制状态。

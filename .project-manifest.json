@@ -151,6 +151,16 @@
       "id": "trace_audit",
       "responsibility": "audit_trace",
       "path": "noisecompass/trace_audit.py"
+    },
+    {
+      "id": "adaptive_path",
+      "responsibility": "可暂停的自适应控制和步进状态",
+      "path": "noisecompass/adaptive_path.py"
+    },
+    {
+      "id": "batch_flow",
+      "responsibility": "混合任务队列及共享评估预算",
+      "path": "noisecompass/batch_flow.py"
     }
   ],
   "workflows": [
@@ -337,6 +347,24 @@
       "success": "状态和密度沿时间保持常数",
       "failure": "非有限 score 被拒绝",
       "verification": "python3 -m examples.workflows equilibrium"
+    },
+    {
+      "id": "shared_flow",
+      "name": "共享评估预算的扩散积分",
+      "entry": "examples.workflows.demo_shared_flow",
+      "module_ids": [
+        "adaptive_path",
+        "batch_flow",
+        "integration",
+        "density"
+      ],
+      "steps": [
+        "同一批次的正反向轨迹与独立积分一致",
+        "预算不足则暂停，恢复时保留上次接受与拒绝的控制状态"
+      ],
+      "success": "同一批次的正反向轨迹与独立积分一致",
+      "failure": "预算不足则暂停，恢复时保留上次接受与拒绝的控制状态",
+      "verification": "python3 -m examples.workflows shared_flow"
     }
   ],
   "complexity": {
@@ -345,7 +373,9 @@
       "分段日程端点",
       "拒步",
       "散度与密度符号",
-      "解析常态参考"
+      "解析常态参考",
+      "可暂停的自适应控制和步进状态",
+      "混合任务队列及共享评估预算"
     ]
   }
 }

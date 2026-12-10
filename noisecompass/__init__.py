@@ -16,3 +16,4 @@ from .schedule import Schedule
 from .score_model import gaussian_score, gaussian_differential, mixture_differential
 from .state import SolverOptions
 from .trace_audit import audit_trace
+from .batch_flow import FlowBatch
