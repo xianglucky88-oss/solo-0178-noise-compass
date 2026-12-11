@@ -136,16 +136,84 @@ def demo_shared_flow():
     batch.add_transport('reverse', score, (1,), 1, 0, options)
     batch.add_transport('limited', score, (1,), 1, 0, SolverOptions(evaluations=3))
     first = batch.advance(5)
-    assert first.evaluations == 4 and first.paused == ('reverse', 'forward') and first.exhausted == ('limited',)
+    assert first.evaluations == 5 and first.paused == ('reverse', 'forward') and first.exhausted == ('limited',)
     assert batch.result('forward').status == 'paused' and batch.result('reverse').evaluations == 0
+    twice = batch.advance(3)
+    assert twice.evaluations == 3 and twice.total_evaluations == 8
     finished = batch.advance(10_000)
     assert not finished.paused and finished.complete == ('forward', 'reverse')
     assert batch.result('forward') == transport(schedule, score, (0,), 0, 1, options)
     assert batch.result('reverse') == transport(schedule, score, (1,), 1, 0, options)
 
 
+def demo_shared_model():
+    from noisecompass import (FlowBatch, Gaussian, Schedule, SampleReply,
+                              SolverOptions, gaussian_differential, gaussian_score,
+                              likelihood, marginal, transport)
+
+    schedule = Schedule((0, .4, 1), (1, 2, 1))
+    base = Gaussian((1.2,), (.5,))
+    score = gaussian_score(base, schedule)
+    differential = gaussian_differential(base, schedule)
+    terminal = marginal(schedule, 1, base).logpdf
+    options = SolverOptions(atol=1e-10, rtol=1e-9)
+
+    def answer(sample):
+        callback = score if sample.kind == 'transport' else differential
+        return callback(sample.time, sample.input)
+
+    batch = FlowBatch(schedule)
+    batch.add_transport('forward', score, (0,), 0, 1, options)
+    batch.add_likelihood('density', differential, terminal, (0,), 0, 1, options)
+    batch.add_transport('fragile', score, (1,), 1, 0, options)
+    first = batch.request(200)
+    assert {sample.key for sample in first.samples} == {'forward', 'density', 'fragile'}
+    assert len({sample.identity for sample in first.samples}) == 3
+    assert all(batch.audit(key).sent == 1 for key in ('forward', 'density', 'fragile'))
+    progress = batch.deliver(first, [SampleReply(sample.identity, value=answer(sample))
+                                     for sample in reversed(first.samples)])
+    assert progress.evaluations == 3 and progress.paused
+    assert [usage.sent for usage in progress.usage] == [1, 1, 1]
+    assert [usage.recorded for usage in progress.usage] == [0, 0, 0]
+
+    mixed = batch.request(3)
+    assert {sample.key for sample in mixed.samples} == {'forward', 'density', 'fragile'}
+    victim = next(sample for sample in mixed.samples if sample.key == 'fragile')
+    failed = batch.deliver(mixed, [
+        SampleReply(sample.identity,
+                    error=RuntimeError('model rejected sample') if sample is victim
+                    else None,
+                    value=None if sample is victim else answer(sample))
+        for sample in mixed.samples])
+    assert failed.failed == ('fragile',)
+    assert batch.audit('fragile').sent == 2 and batch.audit('fragile').recorded == 0
+    assert set(failed.failed).isdisjoint({'forward', 'density'})
+    fragile = batch.result('fragile')
+    assert fragile.error_type == 'RuntimeError' and fragile.attempted_evaluations == 2
+    assert fragile.last_valid.status == 'paused' and fragile.last_valid.steps == ()
+    assert isinstance(batch.result('forward'), type(transport(
+        schedule, score, (0,), 0, 1, SolverOptions(evaluations=0))))
+
+    while (request := batch.request(512)).samples:
+        batch.deliver(request, [SampleReply(sample.identity, value=answer(sample))
+                                for sample in request.samples])
+    for key in ('forward', 'density'):
+        usage = batch.audit(key)
+        assert usage.recorded == usage.sent and usage.pending == 0
+    assert batch.audit('fragile').sent == 2 and batch.audit('fragile').pending == 2
+    assert batch.result('fragile') == fragile
+    assert fragile.last_valid.time == 1 and fragile.last_valid.state == (1,)
+    assert batch.result('forward') == transport(schedule, score, (0,), 0, 1, options)
+    assert batch.result('density') == likelihood(schedule, differential, terminal,
+                                                 (0,), 0, 1, options)
+    assert [usage.recorded for usage in batch.audits()] == [2480, 2540, 0]
+    return {'failed': failed.failed, 'recorded': [usage.recorded
+                                                  for usage in batch.audits()]}
+
+
 DEMOS = {
     'shared_flow': demo_shared_flow,
+    'shared_model': demo_shared_model,
     'corruption': demo_corruption,
     'forward': demo_forward,
     'inverse': demo_inverse,

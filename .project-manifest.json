@@ -74,7 +74,7 @@
     },
     {
       "id": "field",
-      "responsibility": "probability_field、extended_field",
+      "responsibility": "probability_value、extended_value、probability_field、extended_field",
       "path": "noisecompass/field.py"
     },
     {
@@ -159,7 +159,7 @@
     },
     {
       "id": "batch_flow",
-      "responsibility": "混合任务队列及共享评估预算",
+      "responsibility": "混合任务队列、共享样本额度与按样本归属的模型请求",
       "path": "noisecompass/batch_flow.py"
     }
   ],
@@ -365,6 +365,25 @@
       "success": "同一批次的正反向轨迹与独立积分一致",
       "failure": "预算不足则暂停，恢复时保留上次接受与拒绝的控制状态",
       "verification": "python3 -m examples.workflows shared_flow"
+    },
+    {
+      "id": "shared_model",
+      "name": "同一请求内的多作业样本归属",
+      "entry": "examples.workflows.demo_shared_model",
+      "module_ids": [
+        "batch_flow",
+        "adaptive_path",
+        "field",
+        "trace_audit"
+      ],
+      "steps": [
+        "把不同作业的传输与似然样本放进同一请求并按标识乱序回包",
+        "单样本失败只隔离该作业，其余作业继续",
+        "核对每条作业的已发、已记录与未成轨迹样本数"
+      ],
+      "success": "共享额度逐样本扣减，回包按作业归属且结果与独立运行一致",
+      "failure": "单样本失败只让该作业报失败并保留最后确认的轨迹",
+      "verification": "python3 -m examples.workflows shared_model"
     }
   ],
   "complexity": {

@@ -20,7 +20,7 @@ docker run --rm --network none -v "$PWD:/work:ro" -w /work docker.m.daocloud.io/
 
 通过 `import noisecompass` 使用库。公开入口为 `analytic_transport`、`coefficients`、`convergence`、`corrupt`、`likelihood`、`finite_difference`、`ensemble`、`Gaussian`、`marginal`、`Mixture`、`ensemble_moments`、`roundtrip`、`transport`、`Schedule`、`gaussian_score`、`gaussian_differential`、`mixture_differential`、`SolverOptions`、`audit_trace`。
 
-`FlowBatch` 让传输和密度任务轮转共享向量场求值预算，支持逐轮恢复，单条路径的回调错误独立计费。
+`FlowBatch` 让传输和密度任务轮转共享模型样本额度，按实际发出的样本逐份扣减，支持逐轮恢复与追加额度，单条路径的回调错误独立计费。`request`/`deliver` 把属于不同作业的传输或似然样本放进同一请求，回包按样本标识 `(作业键, 序号)` 归属并允许乱序；失败或缺失的回包只隔离对应作业。`audit`/`audits` 报告每条作业实际发出的样本数、已进入步进记录的数量和两者之间尚未成形的样本数。
 
 | 演示 | 场景 | 正常行为 | 边界行为 |
 | --- | --- | --- | --- |
@@ -35,5 +35,6 @@ docker run --rm --network none -v "$PWD:/work:ro" -w /work docker.m.daocloud.io/
 | `ensemble` | 逆向样本组与失败计数 | 每条样本服从解析耦合且组统计计入完整样本 | 部分返回不伪装为完整样本 |
 | `equilibrium` | 标准正态的静态概率流 | 状态和密度沿时间保持常数 | 非有限 score 被拒绝 |
 | `shared_flow` | 共享评估预算的扩散积分 | 同一批次的正反向轨迹与独立积分一致 | 预算不足则暂停，恢复时保留上次接受与拒绝的控制状态 |
+| `shared_model` | 同一请求内的多作业样本归属 | 传输与似然样本共享请求、乱序回包按作业归属 | 单样本失败只隔离该作业，其余作业继续 |
 
 运行单项时把 `all` 换为表中的演示名。输入约束及模块职责见 [PROJECT_SPEC.md](PROJECT_SPEC.md)。
