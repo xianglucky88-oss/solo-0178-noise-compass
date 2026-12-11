@@ -17,3 +17,7 @@ from .score_model import gaussian_score, gaussian_differential, mixture_differen
 from .state import SolverOptions
 from .trace_audit import audit_trace
 from .batch_flow import FlowBatch
+from .bridge_group import BridgeGroup, BridgeJob, ClaimReceipt, Reading, RejectedClaim
+from .bridge_math import bridge_conditional, bridge_theory
+from .bridge_moments import empirical_covariance, empirical_marginal
+from .bridge_tolerance import numerical_bound, within_numerical_bound

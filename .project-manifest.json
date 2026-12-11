@@ -161,6 +161,31 @@
       "id": "batch_flow",
       "responsibility": "混合任务队列及共享评估预算",
       "path": "noisecompass/batch_flow.py"
+    },
+    {
+      "id": "bridge_rng",
+      "responsibility": "按种子、抽样号和角色寻址的确定性高斯与类别抽样",
+      "path": "noisecompass/bridge_rng.py"
+    },
+    {
+      "id": "bridge_math",
+      "responsibility": "条件高斯桥接的联合协方差、条件矩与 Cholesky 因子",
+      "path": "noisecompass/bridge_math.py"
+    },
+    {
+      "id": "bridge_moments",
+      "responsibility": "按实际领取记录计算的经验均值、方差与共同样本协方差",
+      "path": "noisecompass/bridge_moments.py"
+    },
+    {
+      "id": "bridge_tolerance",
+      "responsibility": "十亿分之一乘以参考量绝对值与一较大者的数值误差上限",
+      "path": "noisecompass/bridge_tolerance.py"
+    },
+    {
+      "id": "bridge_group",
+      "responsibility": "条件随机路径作业组、分批领取补领重领与理论经验报告",
+      "path": "noisecompass/bridge_group.py"
     }
   ],
   "workflows": [
@@ -365,6 +390,28 @@
       "success": "同一批次的正反向轨迹与独立积分一致",
       "failure": "预算不足则暂停，恢复时保留上次接受与拒绝的控制状态",
       "verification": "python3 -m examples.workflows shared_flow"
+    },
+    {
+      "id": "bridge",
+      "name": "末态条件随机桥接路径的分批领取",
+      "entry": "examples.workflows.demo_bridge",
+      "module_ids": [
+        "bridge_group",
+        "bridge_math",
+        "bridge_moments",
+        "bridge_rng",
+        "bridge_tolerance",
+        "gaussian",
+        "mixture"
+      ],
+      "steps": [
+        "声明末态、末态时刻和所需时刻清单，按任意顺序分批领取、补领或重领同一桥接路径",
+        "核对末态读数恒等于给定值，理论矩与共同样本经验矩使用同一分母",
+        "越界时刻、抽样号或维度错误只拒绝所属作业或所属记录"
+      ],
+      "success": "固定模型日程末态种子抽样号后，任意领取顺序与批次都得到同一路径上的同一读数",
+      "failure": "越界时刻、抽样号或维度错误被隔离拒绝，不影响其他作业",
+      "verification": "python3 -m examples.workflows bridge"
     }
   ],
   "complexity": {
@@ -375,7 +422,8 @@
       "散度与密度符号",
       "解析常态参考",
       "可暂停的自适应控制和步进状态",
-      "混合任务队列及共享评估预算"
+      "混合任务队列及共享评估预算",
+      "末态条件随机桥接路径与分批领取的共同样本核算"
     ]
   }
 }

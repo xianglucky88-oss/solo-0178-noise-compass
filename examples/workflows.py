@@ -125,6 +125,60 @@ def demo_equilibrium():
     return {'state': flow.state, 'logpdf': report.value}
 
 
+def demo_bridge():
+    from noisecompass import BridgeGroup, Gaussian, Mixture, numerical_bound
+
+    schedule = Schedule((0., .25, .7, 1.), (.2, 1., .8, 4.))
+    model = Mixture((BASE, Gaussian((-2.0, .7), (.15, 1.))), (2, 3))
+    terminal = (0.8, -1.2)
+    group = BridgeGroup(schedule)
+    group.add_job('mix', model, 1.0, terminal, (0.0, 0.25, 0.7), 16, 17)
+    # claim in batches, out of order; supplements and re-claims stay consistent
+    first = group.claim('mix', range(8), (0.7,))
+    second = group.claim('mix', range(4, 16), (0.0, 0.25))
+    supplement = group.claim('mix', (8, 9), (0.7,))
+    reclaimed = group.claim('mix', range(4), (0.0, 0.25, 0.7))
+    assert len(first.delivered) == 8 and len(second.delivered) == 24
+    assert len(supplement.delivered) == 2 and not supplement.reclaimed
+    # samples 0-3 only held 0.7 from the first batch; their 0.0/0.25 readings
+    # are fresh supplements, while their 0.7 reading comes back identical
+    assert len(reclaimed.delivered) == 8 and len(reclaimed.reclaimed) == 4
+    assert all(group.records('mix')[r.sample][r.time] == r.state
+               for r in (*reclaimed.delivered, *reclaimed.reclaimed))
+    # terminal reading is fixed to the declared value on every sample
+    terminal_receipt = group.claim('mix', range(16), (1.0,))
+    assert all(r.state == terminal for r in terminal_receipt.delivered)
+    # invalid times and sample numbers are rejected for that job only
+    bad = group.claim('mix', (0, 99), (5.0, 0.7))
+    assert {(r.sample, r.time) for r in bad.rejected} == {(0, 5.0), (99, 5.0), (99, 0.7)}
+    # theoretical and empirical reports share the common-sample denominator
+    theory = group.theoretical_moments('mix', pairs=((0.0, 0.7),))
+    empirical = group.empirical_moments('mix', pairs=((0.0, 0.7),))
+    pair = empirical['covariances'][(0.0, 0.7)]
+    common = sum(1 for values in group.records('mix').values()
+                 if 0.0 in values and 0.7 in values)
+    assert pair['samples'] == common and len(pair['covariance']) == 2
+    # a pure re-claim changes no reading and cannot raise the sample count
+    group.claim('mix', range(common), (0.0, 0.7))
+    assert group.empirical_moments('mix', pairs=((0.0, 0.7),)
+                                   )['covariances'][(0.0, 0.7)]['samples'] == common
+    for value, bound in zip(theory['covariances'][(0.0, 0.7)]['covariance'],
+                            theory['covariances'][(0.0, 0.7)]['bound']):
+        assert bound == numerical_bound(value)
+    # an out-of-range job or dimension mismatch never enters the group
+    rejected_jobs = BridgeGroup(schedule).add_jobs((
+        dict(key='good', model=Gaussian((0.,), (1.,)), terminal_time=1.0,
+             terminal_state=(0.2,), times=(0.0,), sample_count=2, seed=1),
+        dict(key='wrong_dim', model=Gaussian((0., 0.), (1., 1.)), terminal_time=1.0,
+             terminal_state=(0.2,), times=(0.0,), sample_count=2, seed=1),
+        dict(key='late_time', model=Gaussian((0.,), (1.,)), terminal_time=0.5,
+             terminal_state=(0.2,), times=(0.9,), sample_count=2, seed=1),
+    ))
+    assert rejected_jobs[0][1] is None and rejected_jobs[1][1] and rejected_jobs[2][1]
+    return {'common_samples': common,
+            'theoretical_covariance': theory['covariances'][(0.0, 0.7)]['covariance']}
+
+
 def demo_shared_flow():
     from noisecompass import FlowBatch, Gaussian, Schedule, SolverOptions, gaussian_score, transport
 
@@ -146,6 +200,7 @@ def demo_shared_flow():
 
 DEMOS = {
     'shared_flow': demo_shared_flow,
+    'bridge': demo_bridge,
     'corruption': demo_corruption,
     'forward': demo_forward,
     'inverse': demo_inverse,

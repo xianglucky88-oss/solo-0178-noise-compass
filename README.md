@@ -18,7 +18,7 @@ python3 -m examples.workflows all
 docker run --rm --network none -v "$PWD:/work:ro" -w /work docker.m.daocloud.io/library/python:3.11.2-slim-bullseye python -m examples.workflows all
 ```
 
-通过 `import noisecompass` 使用库。公开入口为 `analytic_transport`、`coefficients`、`convergence`、`corrupt`、`likelihood`、`finite_difference`、`ensemble`、`Gaussian`、`marginal`、`Mixture`、`ensemble_moments`、`roundtrip`、`transport`、`Schedule`、`gaussian_score`、`gaussian_differential`、`mixture_differential`、`SolverOptions`、`audit_trace`。
+通过 `import noisecompass` 使用库。公开入口为 `analytic_transport`、`coefficients`、`convergence`、`corrupt`、`likelihood`、`finite_difference`、`ensemble`、`Gaussian`、`marginal`、`Mixture`、`ensemble_moments`、`roundtrip`、`transport`、`Schedule`、`gaussian_score`、`gaussian_differential`、`mixture_differential`、`SolverOptions`、`audit_trace`、`BridgeGroup`、`BridgeJob`、`ClaimReceipt`、`Reading`、`RejectedClaim`、`bridge_conditional`、`bridge_theory`、`empirical_covariance`、`empirical_marginal`、`numerical_bound`。
 
 `FlowBatch` 让传输和密度任务轮转共享向量场求值预算，支持逐轮恢复，单条路径的回调错误独立计费。
 
@@ -35,5 +35,6 @@ docker run --rm --network none -v "$PWD:/work:ro" -w /work docker.m.daocloud.io/
 | `ensemble` | 逆向样本组与失败计数 | 每条样本服从解析耦合且组统计计入完整样本 | 部分返回不伪装为完整样本 |
 | `equilibrium` | 标准正态的静态概率流 | 状态和密度沿时间保持常数 | 非有限 score 被拒绝 |
 | `shared_flow` | 共享评估预算的扩散积分 | 同一批次的正反向轨迹与独立积分一致 | 预算不足则暂停，恢复时保留上次接受与拒绝的控制状态 |
+| `bridge` | 末态条件随机桥接路径的分批领取 | 任意领取顺序、补领和重领都得到同一路径同一读数，理论矩与共同样本经验矩相符 | 越界时刻、抽样号或维度错误只拒绝所属作业或记录 |
 
 运行单项时把 `all` 换为表中的演示名。输入约束及模块职责见 [PROJECT_SPEC.md](PROJECT_SPEC.md)。
