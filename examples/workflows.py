@@ -144,8 +144,104 @@ def demo_shared_flow():
     assert batch.result('reverse') == transport(schedule, score, (1,), 1, 0, options)
 
 
+def demo_reading_batch():
+    from math import fsum, sqrt
+    from noisecompass import ReadingBatch
+
+    schedule = Schedule((0., .5, 1.), (.4, .8, .6))
+
+    def step(state, s, t, noise):
+        from noisecompass import coefficients
+        a_s, _ = coefficients(schedule, s)
+        a_t, _ = coefficients(schedule, t)
+        m = a_t / a_s
+        return tuple(m * x + sqrt(1 - m * m) * z for x, z in zip(state, noise))
+
+    clean_a, clean_b = (.4, -.7), (-.3, .9)
+    a2 = step(clean_a, 0, .2, (.3, -.5))
+    a7 = step(a2, .2, .7, (.2, .4))
+    b3 = step(clean_b, 0, .3, (.1, -.2))
+    b6 = step(b3, .3, .6, (.3, .1))
+    b9 = step(b6, .6, .9, (-.2, .25))
+
+    def build(sched=schedule):
+        batch = ReadingBatch(sched)
+        batch.declare('alpha', clean_a, (.2, .7), (('g1', .1, .4, 'station-c', (.05, -.1)),))
+        batch.declare('beta', clean_b, (.3, .6, .9),
+                      (('g2', .25, .8, 'station-c', (.2, .15)),
+                       ('g3', .5, .95, 'station-d', (-.1, .05))))
+        batch.declare('gamma', (1.1, .2), (.45, .85))
+        batch.declare('delta', (.6, -.4), (.55,))
+        batch.submit('station-b', 'beta', .6, b6)
+        batch.submit('station-a', 'alpha', .2, a2)
+        batch.submit('station-a', 'alpha', .2, a2)  # identical return counts once
+        batch.submit('station-a', 'alpha', 0, clean_a)  # zero-time reading agrees
+        batch.submit('station-c', 'beta', .9, b9)
+        batch.submit('station-b', 'beta', .3, b3)
+        batch.submit('station-a', 'alpha', .7, a7)
+        batch.submit('station-a', 'gamma', .45, (1.0, .3))  # .85 never arrives
+        batch.submit('station-a', 'delta', .55, (.5, -.3))
+        batch.submit('station-b', 'delta', .55, (.51, -.3))  # conflicting evidence
+        return batch
+
+    batch = build()
+    assert batch.pending == ('gamma',) and batch.conflicted == ('delta',)
+    with rejected():
+        batch.train(2.0, 1e-3)
+    report = batch.seal()
+    assert report.valid == ('alpha', 'beta') and report.excluded == ('gamma', 'delta')
+    assert batch.exclusion_reasons == {'gamma': 'missing', 'delta': 'conflict'}
+    with rejected():
+        batch.submit('station-a', 'alpha', .2, a2)
+    with rejected():
+        batch.conditional('gamma', .5)
+
+    # missing-time query matches the bridge moments of the bracketing evidence
+    from noisecompass import coefficients
+    m1 = coefficients(schedule, .4)[0] / coefficients(schedule, .2)[0]
+    m2 = coefficients(schedule, .7)[0] / coefficients(schedule, .4)[0]
+    mab = coefficients(schedule, .7)[0] / coefficients(schedule, .2)[0]
+    v1, v2, vab = 1 - m1 * m1, 1 - m2 * m2, 1 - mab * mab
+    w = m2 * v1 / vab
+    est = batch.conditional('alpha', .4)
+    assert all(abs(v - v1 * v2 / vab) < 1e-12 for v in est.variance)
+    assert all(abs(m - ((m1 - w * mab) * x + w * y)) < 1e-12
+               for m, x, y in zip(est.mean, a2, a7))
+
+    result = batch.train(2.0, 1e-12)
+    assert result.updated
+    assert abs(result.total_loss - (result.prediction_loss + 2.0 * result.calibration_loss)) < 1e-12
+    # prediction gradient follows the conditional mean of the residual difference
+    est_e, est_l = batch.conditional('alpha', .1), batch.conditional('alpha', .4)
+    ae, al = coefficients(schedule, .1)[0], coefficients(schedule, .4)[0]
+    mu_d = tuple(y - x - (al - ae) * c for x, y, c in zip(est_e.mean, est_l.mean, clean_a))
+    grad = result.prediction_gradients['station-c']['alpha', 'g1']
+    assert all(abs(g - 2 * (p - m) / 3) < 1e-9 for g, p, m in zip(grad, (.05, -.1), mu_d))
+    # knot-rate gradient matches finite differences of the total loss
+    for j in range(3):
+        delta = [0.0, 0.0, 0.0]
+        delta[j] = 1e-6
+        plus = build(Schedule(schedule.times, tuple(r + d for r, d in zip(schedule.rates, delta))))
+        minus = build(Schedule(schedule.times, tuple(r - d for r, d in zip(schedule.rates, delta))))
+        plus.seal()
+        minus.seal()
+        fd = (plus.train(2.0, 1e-12).total_loss - minus.train(2.0, 1e-12).total_loss) / 2e-6
+        assert abs(result.rate_gradient[j] - fd) < 1e-6 * max(1, abs(fd))
+    # a legal step commits and drives the single-time query; an illegal one is kept out
+    stepped = batch.train(2.0, 1e-3)
+    assert stepped.updated
+    assert batch.schedule.rates == tuple(r - 1e-3 * g for r, g in zip(result.schedule.rates, stepped.rate_gradient))
+    assert batch.corrupt(.7, clean_a, (1., -1.)) == corrupt(batch.schedule, .7, clean_a, (1., -1.))
+    kept = batch.schedule
+    refused = batch.train(2.0, 1e12)
+    assert not refused.updated and batch.schedule is kept and refused.schedule is kept
+    assert refused.prediction_loss == refused.prediction_loss and len(refused.rate_gradient) == 3
+    return {'valid': report.valid, 'total_loss': result.total_loss}
+
+
 DEMOS = {
     'shared_flow': demo_shared_flow,
+    'reading_batch': demo_reading_batch,
     'corruption': demo_corruption,
     'forward': demo_forward,
     'inverse': demo_inverse,

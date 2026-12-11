@@ -161,6 +161,11 @@
       "id": "batch_flow",
       "responsibility": "混合任务队列及共享评估预算",
       "path": "noisecompass/batch_flow.py"
+    },
+    {
+      "id": "reading_batch",
+      "responsibility": "ReadingBatch、Estimate、SealReport、TrainResult",
+      "path": "noisecompass/reading_batch.py"
     }
   ],
   "workflows": [
@@ -365,6 +370,24 @@
       "success": "同一批次的正反向轨迹与独立积分一致",
       "failure": "预算不足则暂停，恢复时保留上次接受与拒绝的控制状态",
       "verification": "python3 -m examples.workflows shared_flow"
+    },
+    {
+      "id": "reading_batch",
+      "name": "分站读数的跨时刻训练批",
+      "entry": "examples.workflows.demo_reading_batch",
+      "module_ids": [
+        "reading_batch",
+        "schedule",
+        "coefficients",
+        "corrupt"
+      ],
+      "steps": [
+        "分站提交确切读数并封口，缺件与冲突路径被单列排除",
+        "核对缺测时刻条件矩、两项损失、梯度与更新裁决"
+      ],
+      "success": "封口后给出缺测时刻条件矩、两项损失与梯度，合法步提交新日程",
+      "failure": "缺件或冲突路径被排除，非法更新率保留损失、梯度与旧日程",
+      "verification": "python3 -m examples.workflows reading_batch"
     }
   ],
   "complexity": {
@@ -375,7 +398,8 @@
       "散度与密度符号",
       "解析常态参考",
       "可暂停的自适应控制和步进状态",
-      "混合任务队列及共享评估预算"
+      "混合任务队列及共享评估预算",
+      "分站读数收集与跨时刻残差和日程联合训练"
     ]
   }
 }

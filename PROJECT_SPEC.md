@@ -48,6 +48,13 @@
 | `noisecompass/trace_audit.py` | `audit_trace` |
 | `noisecompass/adaptive_path.py` | 可暂停的自适应控制和步进状态 |
 | `noisecompass/batch_flow.py` | 混合任务队列及共享评估预算 |
+| `noisecompass/reading_batch.py` | `ReadingBatch`、`Estimate`、`SealReport`、`TrainResult` |
+
+### 分站读数的跨时刻训练批
+
+`ReadingBatch` 按站收集同一正向路径的确切读数，封口后给出缺测时刻在全部真实读数下的条件均值与方差，并在一个逻辑批里联合训练跨时刻残差预测与共享方差保持日程，返回两项损失、总损失及对预测与结点率的梯度。
+
+可运行工作流 `python3 -m examples.workflows reading_batch`。缺件或证据冲突的路径被封口排除，非法更新率不提交，单时刻加噪查询继续使用已确认的日程。
 
 ### 共享评估预算的扩散积分
 

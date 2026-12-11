@@ -22,6 +22,8 @@ docker run --rm --network none -v "$PWD:/work:ro" -w /work docker.m.daocloud.io/
 
 `FlowBatch` 让传输和密度任务轮转共享向量场求值预算，支持逐轮恢复，单条路径的回调错误独立计费。
 
+`ReadingBatch` 按站收集同一正向路径的确切读数，封口后给出缺测时刻的条件均值与方差，并在一个逻辑批里联合训练跨时刻残差预测与共享方差保持日程。
+
 | 演示 | 场景 | 正常行为 | 边界行为 |
 | --- | --- | --- | --- |
 | `corruption` | 方差保持前向扰动 | 零端点恒等且可复算前向幅度 | 越界时间被拒绝 |
@@ -35,5 +37,6 @@ docker run --rm --network none -v "$PWD:/work:ro" -w /work docker.m.daocloud.io/
 | `ensemble` | 逆向样本组与失败计数 | 每条样本服从解析耦合且组统计计入完整样本 | 部分返回不伪装为完整样本 |
 | `equilibrium` | 标准正态的静态概率流 | 状态和密度沿时间保持常数 | 非有限 score 被拒绝 |
 | `shared_flow` | 共享评估预算的扩散积分 | 同一批次的正反向轨迹与独立积分一致 | 预算不足则暂停，恢复时保留上次接受与拒绝的控制状态 |
+| `reading_batch` | 分站读数的跨时刻训练批 | 封口后给出缺测时刻条件矩、两项损失与梯度，合法步提交新日程 | 缺件或冲突路径被排除，非法更新率保留损失、梯度与旧日程 |
 
 运行单项时把 `all` 换为表中的演示名。输入约束及模块职责见 [PROJECT_SPEC.md](PROJECT_SPEC.md)。
